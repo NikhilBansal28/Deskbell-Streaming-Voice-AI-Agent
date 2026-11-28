@@ -27,6 +27,7 @@ called Asha. It runs on free API tiers and a laptop with no GPU.
 ## Contents
 
 - [Why](#why)
+- [The demo: Sunrise Family Clinic](#the-demo-sunrise-family-clinic)
 - [Features](#features)
 - [Quick start](#quick-start)
 - [A call, step by step](#a-call-step-by-step)
@@ -54,6 +55,44 @@ the demo clinic's desk is staffed.
 Deskbell answers every call. It handles the routine ones end to end (timings, fees, booking,
 rescheduling, cancelling) and passes the rest to staff with the reason attached, so the
 front desk spends its time on the callers who need a person.
+
+## The demo: Sunrise Family Clinic
+
+Deskbell needs a clinic to work for, so the demo comes with one. Sunrise Family Clinic is a
+made-up neighbourhood practice with three doctors, two sessions a day and a front desk that
+goes home at 8 PM. Nothing about it is real, and all of it is defined in
+[clinic.json](clinic.json).
+
+| | |
+| --- | --- |
+| **Where** | 14 Lake Road, Sector 21, near City Mall |
+| **Open** | Monday to Saturday, 10 AM to 1 PM and 5 PM to 8 PM. Closed on Sunday |
+| **Appointments** | 30-minute slots, bookable up to 30 days ahead |
+| **Payment** | Cash, UPI and cards |
+| **On the phone** | Asha, the AI receptionist, day and night |
+
+| Doctor | Specialty | Fee |
+| --- | --- | --- |
+| Dr. Anita Rao | General Physician | ₹500 |
+| Dr. Vikram Mehta | Dermatologist | ₹800 |
+| Dr. Sara Khan | Pediatrician | ₹700 |
+
+### One call from the test log
+
+> **Saturday, 9:35 PM.** The desk closed an hour and a half ago and is shut all of Sunday.
+> Someone calls anyway.
+>
+> Asha picks up. They ask about timings, then for an appointment. She lists the three
+> doctors, opens Dr. Rao's diary for Monday, and offers 11:00, 11:30 or 12:30. They take
+> 11:00. She asks for a name and a phone number, reads the booking back, waits for a yes,
+> and saves it.
+>
+> **One minute and 56 seconds, four tool calls, one appointment** in Monday's book. When the
+> desk opens at 10 AM, it is already there.
+
+That is a real entry in this project's call log: a test call made by the author, typed
+rather than spoken. Without Deskbell, that caller reaches a closed clinic and has to try
+again on Monday morning.
 
 ## Features
 
