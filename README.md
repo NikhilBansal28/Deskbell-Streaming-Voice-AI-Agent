@@ -120,8 +120,8 @@ again on Monday morning.
 [Groq](https://console.groq.com/keys) (recommended).
 
 ```bash
-git clone https://github.com/NikhilBansal28/deskbell.git
-cd deskbell
+git clone https://github.com/NikhilBansal28/Deskbell-Agentic-Voice-Receptionist.git
+cd Deskbell-Agentic-Voice-Receptionist
 python -m venv .venv
 .venv\Scripts\activate              # macOS and Linux: source .venv/bin/activate
 pip install -r requirements.txt
