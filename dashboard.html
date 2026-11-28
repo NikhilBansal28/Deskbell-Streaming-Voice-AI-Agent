@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en" data-product="{{product}}" data-clinic="{{clinic}}" data-assistant="{{assistant}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="{{author}}">
+<title>{{clinic}} dashboard · {{product}}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b6e6e'/%3E%3Cpath d='M7 21a9 9 0 0 1 18 0z' fill='%23ffb347'/%3E%3Crect x='5' y='22.5' width='22' height='2.5' rx='1.25' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,650&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  /* Three views: what the front desk must act on, every call, and how the agent performed. */
+  :root {
+    color-scheme: light;
+    --page: #f3f6f6; --surface: #ffffff; --ink: #13202a; --ink-2: #485a66; --muted: #71828d;
+    --line: #dbe3e6; --accent: #0b6e6e; --accent-ink: #ffffff; --accent-soft: #e3f1f0; --sun: #ffb347;
+    --bar: #0b6e6e; --track: #edf1f2; --good: #0a7d3a; --warn: #a8690a; --warn-soft: #fbf1dc; --crit: #c02f2f;
+    --hover: rgba(19, 32, 42, 0.04); --caller: #e8f0f4;
+    --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --body: "Figtree", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0c1317; --surface: #141d23; --ink: #e9f0f2; --ink-2: #a8b8c1; --muted: #74858f;
+      --line: #25333c; --accent: #4cc2bc; --accent-ink: #062021; --accent-soft: #12302f;
+      --bar: #4cc2bc; --track: #1b272e; --good: #4fce82; --warn: #f0b24a; --warn-soft: #2e2613; --crit: #f07a7a;
+      --hover: rgba(255, 255, 255, 0.05); --caller: #1c2a33;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 var(--body);
+         padding-inline: max(20px, env(safe-area-inset-left, 0px)) max(20px, env(safe-area-inset-right, 0px)); }
+  h1, h2, h3, p, ul, ol { margin: 0; }
+  ul, ol { padding: 0; list-style: none; }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+
+  /* App bar: brand, views, live status. Stays put while the page scrolls. */
+  .bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px 22px; flex-wrap: wrap; padding-block: 12px;
+         background: color-mix(in srgb, var(--page) 86%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font: 650 17px/1.2 var(--display); letter-spacing: -0.01em; }
+  .brand svg { width: 30px; height: 30px; }
+  .nav { display: flex; gap: 2px; margin-right: auto; }
+  .nav a { font: 600 14.5px/1 var(--body); color: var(--ink-2); text-decoration: none; padding: 9px 13px; border-radius: 999px; white-space: nowrap; }
+  .nav a:hover { color: var(--ink); }
+  .nav a[aria-current="page"] { color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+  .count { display: inline-block; min-width: 20px; padding: 2px 6px; margin-left: 6px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); font: 600 12px/1.3 var(--body); text-align: center; }
+  .status { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; font: 500 13px/1 var(--body); color: var(--ink-2); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 7px 11px; white-space: nowrap; }
+  .pill .dot.live { background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 22%, transparent); }
+  .pill .dot.busy { background: #ff7a5c; animation: pulse 1.6s ease-in-out infinite; }
+  .call-link { font: 600 14px/1 var(--body); color: var(--accent-ink); background: var(--accent); text-decoration: none; border-radius: 999px; padding: 10px 16px; white-space: nowrap; }
+  .call-link:hover { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
+  @keyframes pulse { 50% { opacity: 0.35; } }
+
+  /* Headline: the state of the desk in one sentence. */
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 32px; align-items: end; padding-block: 36px 24px; }
+  .eyebrow-row { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .eyebrow { font: 500 12px/1.2 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  h1 { font: 650 clamp(32px, 4.4vw, 48px)/1.05 var(--display); letter-spacing: -0.03em; text-wrap: balance; max-width: 22ch; }
+  h1 em { font-style: normal; color: var(--warn); }
+  h1 em.clear { color: var(--accent); }
+  .lede { color: var(--ink-2); font-size: 17px; margin-top: 12px; max-width: 56ch; }
+  .lede b { color: var(--ink); font-weight: 600; }
+  .sub { color: var(--ink-2); }
+  .muted { color: var(--muted); }
+  .tools { display: grid; gap: 8px; justify-items: end; }
+  .tools-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .tools small { color: var(--muted); font-size: 12.5px; }
+  .seg { display: inline-flex; background: var(--track); border-radius: 999px; padding: 3px; }
+  .seg button { font: 600 13.5px/1 var(--body); color: var(--ink-2); background: none; border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+  .btn { font: 600 13.5px/1 var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 9px 15px; cursor: pointer; }
+  .btn:hover { border-color: var(--muted); }
+  .btn-accent { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  @media (max-width: 760px) { .hero { grid-template-columns: minmax(0, 1fr); } .tools, .tools-row { justify-items: start; justify-content: flex-start; } .nav { order: 3; width: 100%; margin: 0; overflow-x: auto; } }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; min-width: 0; }
+  .card h2 { font: 650 18px/1.2 var(--display); letter-spacing: -0.015em; }
+  .card .sub { font-size: 14px; margin-top: 3px; }
+  .stack { display: grid; gap: 14px; }
+  .cols { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 980px) {
+    .cols-desk { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); }
+    .cols-desk > .stack { display: flex; flex-direction: column; }
+    .cols-desk > .stack > .card:last-child { flex: 1; }
+    .cols-3 { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr); }
+    .cols-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+  .kpi .label { color: var(--ink-2); font-size: 13.5px; }
+  .kpi .value { font: 650 34px/1.15 var(--display); letter-spacing: -0.02em; margin-top: 4px; }
+  .kpi .note { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .kpi.attention { border-color: var(--warn); }
+
+  /* Follow-ups */
+  .todo { display: grid; gap: 10px; margin-top: 14px; }
+  .todo li { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 6px; }
+  .todo .kind { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
+  .todo .who { color: var(--ink-2); font-size: 14px; }
+  .todo .note { font-size: 14.5px; }
+  .todo .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.good { background: var(--good); } .dot.warn { background: var(--warn); } .dot.crit { background: var(--crit); }
+  details.done { margin-top: 12px; color: var(--ink-2); font-size: 14px; }
+  details.done summary { cursor: pointer; }
+  details.done li { opacity: 0.75; }
+  .empty { color: var(--ink-2); padding: 14px 0 2px; font-size: 14.5px; }
+
+  /* Diary */
+  .days { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .days button { font: 600 13.5px/1.2 var(--body); color: var(--ink-2); background: var(--page); border: 1px solid var(--line); border-radius: 10px; padding: 7px 11px; cursor: pointer; text-align: left; }
+  .days button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .scroll { overflow-x: auto; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 600; color: var(--ink-2); font-size: 13px; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: bottom; }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th.n, td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .diary th .doc { display: block; color: var(--ink); font-size: 14px; }
+  .diary th .load { display: block; font-weight: 400; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .meter { height: 4px; background: var(--track); border-radius: 2px; margin-top: 5px; min-width: 90px; }
+  .meter span { display: block; height: 4px; background: var(--bar); border-radius: 2px; }
+  .diary td.time { color: var(--ink-2); font-variant-numeric: tabular-nums; width: 1%; }
+  .diary tr.session td { font: 500 11.5px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding-top: 14px; border-bottom: 0; }
+  .slot-booked { display: inline-grid; background: var(--accent-soft); border-radius: 8px; padding: 4px 9px; line-height: 1.25; }
+  .slot-booked b { font-weight: 600; color: var(--ink); }
+  .slot-booked span { font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .slot-free { color: var(--muted); }
+  .slot-past { color: var(--muted); opacity: 0.55; }
+
+  /* Charts: one hue, value labels in ink, tooltips on hover. */
+  .bars { margin-top: 14px; display: grid; gap: 10px; }
+  .bar-row { display: grid; grid-template-columns: minmax(90px, 0.9fr) minmax(0, 1.4fr) 52px; gap: 12px; align-items: center; position: relative; padding: 2px 0; }
+  .bar-row .name { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-row .fill { height: 12px; min-width: 2px; background: var(--bar); border-radius: 0 4px 4px 0; }
+  .bar-row .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tip { display: none; position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); z-index: 3; white-space: nowrap; background: var(--ink); color: var(--page); padding: 4px 8px; border-radius: 6px; font: 400 12.5px/1.3 var(--body); pointer-events: none; }
+  .bar-row:hover .tip, .hour:hover .tip { display: block; }
+  .bar-row:hover .name { color: var(--ink); }
+  /* Share list: name and figures on one line, a full-width bar beneath. */
+  .shares { margin-top: 16px; display: grid; gap: 16px; }
+  .share .line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .share .name { font-weight: 500; }
+  .share .name small { font-weight: 400; font-size: 13px; color: var(--muted); margin-left: 8px; }
+  .share .figs { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13.5px; }
+  .share .figs b { font: 650 17px/1 var(--display); color: var(--ink); margin-right: 6px; }
+  .share .track { height: 8px; border-radius: 4px; background: var(--track); margin-top: 8px; overflow: hidden; }
+  .share .track span { display: block; height: 100%; border-radius: 4px; background: var(--bar); }
+  .hours { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; height: 170px; margin-top: 16px; }
+  .hour { position: relative; display: grid; grid-template-rows: 18px minmax(0, 1fr) 20px; justify-items: center; }
+  .hour .v { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .hour .col { width: 100%; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--line); }
+  .hour.open .col { background: var(--track); }
+  .hour .col i { display: block; width: min(70%, 26px); background: var(--bar); border-radius: 4px 4px 0 0; }
+  .hour .h { font-size: 11.5px; color: var(--muted); padding-top: 4px; font-variant-numeric: tabular-nums; }
+  .legend { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; margin-top: 10px; }
+  .legend i { width: 14px; height: 10px; background: var(--track); border: 1px solid var(--line); border-radius: 2px; }
+
+  /* Calls */
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .chip { font: 500 13.5px/1 var(--body); color: var(--ink-2); background: var(--page); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .search { flex: 1 1 200px; min-width: 0; font: 400 14px/1 var(--body); color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 999px; padding: 9px 14px; }
+  tbody tr.pick { cursor: pointer; }
+  tbody tr.pick:hover, tbody tr.open { background: var(--hover); }
+  .outcome { display: inline-flex; align-items: center; gap: 7px; }
+  .tag { font: 500 11.5px/1 var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 2px 5px; margin-left: 6px; }
+  .turn { max-width: 78%; padding: 9px 13px; border-radius: 12px; margin: 8px 0; border: 1px solid var(--line); overflow-wrap: anywhere; white-space: normal; }
+  .turn .who { font: 500 11px/1.2 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+  .turn.caller { background: var(--caller); margin-left: auto; border-color: transparent; }
+  .turn.tool { background: var(--page); font: 400 12.5px/1.5 var(--mono); max-width: 100%; white-space: pre-wrap; border-style: dashed; }
+  .delay { text-align: center; color: var(--muted); font: 400 12px/1 var(--mono); margin: 4px 0; }
+  .by { font: 500 12px/1 var(--mono); color: var(--muted); padding-left: 12px; border-left: 1px solid var(--line); margin-left: -8px; white-space: nowrap; }
+  .foot-brand .product { display: flex; align-items: center; gap: 9px; font: 650 22px/1 var(--display); letter-spacing: -0.02em; color: var(--ink); margin: 0; max-width: none; }
+  .product .bell { width: 24px; height: 24px; fill: var(--accent); }
+  /* Footer */
+  .site-foot { margin-top: 44px; padding-bottom: 36px; }
+  .foot-rule { height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--sun), #ff7a5c 45%, var(--accent)); }
+  .foot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 28px 40px; padding-block: 30px 26px; }
+  .foot-brand p { color: var(--ink-2); font-size: 14.5px; margin-top: 12px; max-width: 34ch; }
+  .site-foot h3 { font: 500 11.5px/1.2 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+  .site-foot li { font-size: 14.5px; padding: 3px 0; color: var(--ink-2); }
+  .site-foot li a { color: var(--ink); text-decoration: none; }
+  .site-foot li a:hover { color: var(--accent); text-decoration: underline; }
+  .site-foot li b { font-weight: 600; color: var(--ink); margin-right: 6px; }
+  .foot-base a { color: var(--ink-2); text-decoration-color: var(--line); }
+  .foot-base a:hover { color: var(--accent); text-decoration-color: currentColor; }
+  .foot-base { display: flex; justify-content: space-between; gap: 8px 24px; flex-wrap: wrap; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+  @media (max-width: 640px) { .turn { max-width: 100%; } .bar-row { grid-template-columns: minmax(80px, 1fr) minmax(0, 1fr) 46px; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <a class="brand" href="/">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M7 21a9 9 0 0 1 18 0z" fill="var(--sun)"/><rect x="5" y="22.5" width="22" height="2.5" rx="1.25" fill="var(--surface)"/></svg>
+      {{clinic}}
+    </a>
+    <span class="by">by {{product}}</span>
+    <nav class="nav" aria-label="Views">
+      <a href="#desk" data-tab="desk">Overview<span class="count" id="todo-count" hidden></span></a>
+      <a href="#calls" data-tab="calls">Calls</a>
+      <a href="#agent" data-tab="agent">Agent performance</a>
+    </nav>
+    <div class="status" aria-live="polite">
+      <span class="pill"><span class="dot live" id="asha-dot"></span><span id="asha-status">{{assistant}} is taking calls</span></span>
+    </div>
+    <a class="call-link" href="/">Call the front desk</a>
+  </header>
+
+  <section class="hero">
+    <div>
+      <div class="eyebrow-row">
+        <p class="eyebrow" id="today"></p>
+        <span class="pill"><span class="dot" id="desk-dot"></span><span id="desk-status">Front desk</span></span>
+      </div>
+      <h1 id="headline">Front desk</h1>
+      <p class="lede" id="lede"></p>
+    </div>
+    <div class="tools">
+      <div class="tools-row">
+        <div class="seg" role="group" aria-label="Period">
+          <button type="button" data-days="1" aria-pressed="false">Today</button>
+          <button type="button" data-days="7" aria-pressed="true">7 days</button>
+          <button type="button" data-days="" aria-pressed="false">All time</button>
+        </div>
+        <button class="btn" id="refresh" type="button">Refresh</button>
+      </div>
+      <small id="updated"></small>
+    </div>
+  </section>
+
+  <!-- What the clinic acts on -->
+  <section id="view-desk" class="stack">
+    <div class="kpis" id="desk-kpis"></div>
+    <!-- Two independent columns, so a short list on one side never leaves a hole beside the other. -->
+    <div class="cols cols-desk">
+      <div class="stack">
+        <div class="card">
+          <h2>Callers to ring back</h2>
+          <p class="sub">People {{assistant}} couldn't finish with. Ring them, then tick them off.</p>
+          <ul class="todo" id="todo"></ul>
+          <p class="empty" id="todo-empty" hidden>Nobody is waiting for a call back.</p>
+          <details class="done" id="done-box" hidden><summary id="done-summary"></summary><ul class="todo" id="done"></ul></details>
+        </div>
+        <div class="card">
+          <h2>When patients call</h2>
+          <p class="sub" id="hours-sub"></p>
+          <div class="hours" id="hours"></div>
+          <p class="legend"><i></i>Hours the front desk is staffed</p>
+        </div>
+        <div class="card">
+          <h2>What callers wanted</h2>
+          <p class="sub">A call can count under more than one reason.</p>
+          <div class="shares" id="reasons"></div>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <h2>Appointment book</h2>
+          <p class="sub" id="diary-sub"></p>
+          <div class="days" id="days"></div>
+          <div class="scroll"><table class="diary"><thead id="diary-head"></thead><tbody id="diary-body"></tbody></table></div>
+        </div>
+        <div class="card">
+          <h2>Bookings by doctor</h2>
+          <p class="sub" id="doctor-sub"></p>
+          <div class="shares" id="by-doctor"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Every call -->
+  <section id="view-calls" class="stack" hidden>
+    <div class="card">
+      <h2>Calls</h2>
+      <p class="sub">Newest first. Select a call to read what was said.</p>
+      <div class="filters">
+        <span id="chips" style="display: contents"></span>
+        <input class="search" id="search" type="search" placeholder="Search by patient or phone ending" aria-label="Search calls">
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Started</th><th>Outcome</th><th>Patient</th><th class="n">Phone</th><th class="n">Length</th><th class="n">Caller turns</th><th class="n">Actions</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="rows-empty" hidden>No calls match.</p>
+    </div>
+    <div class="card" id="detail" hidden>
+      <h2 id="detail-title"></h2>
+      <p class="sub" id="detail-sub"></p>
+      <div id="turns"></div>
+    </div>
+  </section>
+
+  <!-- How the agent performed -->
+  <section id="view-agent" class="stack" hidden>
+    <div class="kpis" id="agent-kpis"></div>
+    <div class="cols cols-2">
+      <div class="card">
+        <h2>Where the reply delay comes from</h2>
+        <p class="sub" id="parts-sub"></p>
+        <div class="bars" id="parts"></div>
+      </div>
+      <div class="card">
+        <h2>Actions {{assistant}} took</h2>
+        <p class="sub">Each tool the receptionist used, and how often the booking rules refused it (a taken slot, a Sunday, a bad number).</p>
+        <div class="scroll"><table><thead><tr><th>Action</th><th class="n">Times used</th><th class="n">Refused</th></tr></thead><tbody id="tools"></tbody></table></div>
+        <p class="empty" id="tools-empty" hidden>No actions in this period.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-foot">
+    <div class="foot-rule"></div>
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <p class="product"><svg class="bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a1.5 1.5 0 0 1 1.5 1.5v.7a7.5 7.5 0 0 1 6 7.3V16h-15v-1.5a7.5 7.5 0 0 1 6-7.3v-.7A1.5 1.5 0 0 1 12 5zM3 17.5h18a1 1 0 0 1 0 2H3a1 1 0 0 1 0-2z"/></svg>{{product}}</p>
+        <p>{{tagline}} This demo runs it for {{clinic}}, a made-up practice.</p>
+      </div>
+      <nav aria-label="Site">
+        <h3>Explore</h3>
+        <ul>
+          <li><a href="/">Call the front desk</a></li>
+          <li><a href="#desk">Overview</a></li>
+          <li><a href="#calls">Calls</a></li>
+          <li><a href="#agent">Agent performance</a></li>
+        </ul>
+      </nav>
+      <div>
+        <h3>Under the hood</h3>
+        <ul>
+          <li><b>Hearing</b>Whisper large v3 on Groq</li>
+          <li><b>Thinking</b>Gemini 3.5 Flash Lite with tools</li>
+          <li><b>Speaking</b>Piper, running locally</li>
+          <li><b>Live call</b>Pipecat over WebRTC</li>
+        </ul>
+      </div>
+      <div>
+        <h3>About this demo</h3>
+        <ul>
+          <li>The clinic and its doctors are made up.</li>
+          <li>Calls are transcribed and shown on the dashboard.</li>
+          <li>Names are shortened and phone numbers partly hidden.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-base">
+      <span>&copy; {{year}} <a href="{{author_url}}" target="_blank" rel="author noopener">{{author}}</a> &middot; Released under the <a href="/license">{{license}} License</a></span>
+      <span>{{product}} is a demo project, not a medical service. In an emergency call 112.</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+// Names come from clinic.json, written onto the page by the server.
+const named = (key, fallback) => { const v = document.documentElement.dataset[key]; return v && !v.startsWith("{{") ? v : fallback; };
+const ASHA = named("assistant", "Asha"), CLINIC = named("clinic", "the clinic");
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const secs = (v) => v == null ? "–" : v.toFixed(v < 10 ? 2 : 1) + " s";
+const clock = (v) => Math.floor(v / 60) + ":" + String(Math.round(v % 60)).padStart(2, "0");
+const minutes = (v) => v < 3600 ? Math.round(v / 60) + " min" : (v / 3600).toFixed(1) + " hr";
+const rupees = (v) => "₹" + v.toLocaleString("en-IN");
+const when = (iso) => new Date(iso).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const hourLabel = (h) => (h % 12 || 12) + (h < 12 ? " am" : " pm");
+const hourTick = (h) => (h % 12 || 12) + (h < 12 ? "a" : "p");
+const plural = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
+const STATUS = { "Booked": "good", "Rescheduled": "good", "Cancelled": "", "Handed to staff": "warn", "Enquiry only": "" };
+const ACTIONS = { get_clinic_info: "Looked up clinic details", list_doctors: "Listed the doctors", find_slots: "Checked a doctor's free times", book_appointment: "Booked an appointment", find_appointments: "Looked up a patient's bookings", cancel_appointment: "Cancelled an appointment", reschedule_appointment: "Moved an appointment", transfer_to_human: "Passed the call to staff" };
+
+let days = "7", data = null, diaryDay = null, openId = null, filter = "All", query = "";
+
+function kpi(label, value, note, attention) {
+  const card = el("div", "card kpi" + (attention ? " attention" : ""));
+  card.append(el("div", "label", label), el("div", "value", value), el("div", "note", note));
+  return card;
+}
+function bars(target, rows, format, tip, empty) {
+  if (!rows.length) return $(target).replaceChildren(el("p", "empty", empty || "Nothing in this period."));
+  const max = Math.max(...rows.map((r) => r.value), 0.001);
+  $(target).replaceChildren(...rows.map((r) => {
+    const row = el("div", "bar-row"), track = el("div"), fill = el("div", "fill");
+    fill.style.width = (100 * r.value / max) + "%";
+    track.append(fill);
+    row.append(el("div", "name", r.label), track, el("div", "num", format(r.value)), el("div", "tip", tip(r)));
+    return row;
+  }));
+}
+function shares(target, rows) {
+  if (!rows.length) return $(target).replaceChildren(el("p", "empty", "Nothing in this period."));
+  const max = Math.max(...rows.map((r) => r.value), 1);
+  $(target).replaceChildren(...rows.map((r) => {
+    const row = el("div", "share"), line = el("div", "line"), name = el("span", "name", r.label), figs = el("span", "figs");
+    if (r.small) name.append(el("small", null, r.small));
+    figs.append(el("b", null, String(r.value)), r.note);
+    const track = el("div", "track"), fill = el("span");
+    fill.style.width = (100 * r.value / max) + "%";
+    track.append(fill);
+    line.append(name, figs);
+    row.append(line, track);
+    return row;
+  }));
+}
+function outcome(text) {
+  const wrap = el("span", "outcome");
+  wrap.append(el("span", "dot " + (STATUS[text] || "")), el("span", null, text));
+  return wrap;
+}
+
+/* ---------- Front desk ---------- */
+function followUp(item) {
+  const li = el("li");
+  const kind = el("span", "kind");
+  kind.append(el("span", "dot " + (item.handled ? "" : "warn")), el("span", null, item.kind));
+  const who = [item.patient, item.phone, when(item.at)].filter(Boolean).join(" · ");
+  const acts = el("div", "acts");
+  const read = el("button", "btn", "Read the call");
+  read.type = "button";
+  read.onclick = () => { location.hash = item.call_id; };
+  const mark = el("button", "btn" + (item.handled ? "" : " btn-accent"), item.handled ? "Put back on the list" : "Mark as called back");
+  mark.type = "button";
+  mark.onclick = async () => {
+    await fetch("/api/follow-ups", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: item.key, handled: !item.handled }) });
+    load();
+  };
+  acts.append(read, mark);
+  li.append(kind, el("div", "who", who), el("div", "note", item.note), acts);
+  return li;
+}
+
+function drawDesk() {
+  const b = data.bookings, open = data.follow_ups.filter((f) => !f.handled), done = data.follow_ups.filter((f) => f.handled);
+  const rate = data.booking_calls ? Math.round(100 * data.booked_calls / data.booking_calls) + "%" : "–";
+  $("desk-kpis").replaceChildren(
+    kpi("Calls answered", String(data.calls), plural(data.after_hours_calls, "call") + " came outside desk hours"),
+    kpi("Appointments booked", String(b.appointments), b.appointments ? rupees(b.fees) + " in consultation fees" : "none in this period"),
+    kpi("Booking completion", rate, data.booked_calls + " of " + plural(data.booking_calls, "caller") + " who asked for a slot"),
+    kpi("Callers to ring back", String(open.length), done.length ? done.length + " already called back" : "none ticked off yet", open.length > 0),
+    kpi("Phone time handled", minutes(data.handled_alone_secs), `on calls ${ASHA} finished without staff`),
+  );
+  $("todo-count").hidden = !open.length;
+  $("todo-count").textContent = open.length;
+  $("todo").replaceChildren(...open.map(followUp));
+  $("todo-empty").hidden = open.length > 0;
+  $("done-box").hidden = !done.length;
+  $("done-summary").textContent = "Called back (" + done.length + ")";
+  $("done").replaceChildren(...done.map(followUp));
+
+  const busy = data.by_hour.filter((h) => h.calls).map((h) => h.hour);
+  const first = Math.min(9, ...busy), last = Math.max(21, ...busy);
+  const shown = data.by_hour.filter((h) => h.hour >= first && h.hour <= last);
+  const peak = Math.max(...shown.map((h) => h.calls), 1);
+  const top = shown.reduce((a, h) => h.calls > a.calls ? h : a, shown[0]);
+  $("hours-sub").textContent = data.calls ? "Busiest hour starts at " + hourLabel(top.hour) + ", with " + plural(top.calls, "call") + "." : "No calls in this period.";
+  $("hours").replaceChildren(...shown.map((h) => {
+    const col = el("div", "hour" + (h.desk_open ? " open" : "")), slot = el("div", "col"), bar = el("i");
+    bar.style.height = (100 * h.calls / peak) + "%";
+    slot.append(bar);
+    col.append(el("div", "v", h.calls ? String(h.calls) : ""), slot, el("div", "h", h.hour % 2 ? hourTick(h.hour) : ""),
+               el("div", "tip", hourLabel(h.hour) + ": " + plural(h.calls, "call") + (h.desk_open ? "" : ", desk closed")));
+    return col;
+  }));
+
+  shares("reasons", data.reasons.map((r) => ({ label: r.label, value: r.calls, note: Math.round(100 * r.calls / data.calls) + "% of calls" })));
+  $("doctor-sub").textContent = b.cancelled ? plural(b.cancelled, "cancelled booking") + " not counted." : "Appointments made in this period that are still booked.";
+  shares("by-doctor", b.by_doctor.map((d) => ({ label: d.doctor, small: d.specialty, value: d.booked, note: d.booked ? rupees(d.fees) + " in fees" : "no bookings yet" })));
+}
+
+async function drawDiary() {
+  const d = await (await fetch("/api/diary" + (diaryDay ? "?day=" + diaryDay : ""))).json();
+  diaryDay = d.day;
+  const label = (iso, long) => new Date(iso + "T00:00:00").toLocaleDateString("en-GB", long ? { weekday: "long", day: "numeric", month: "long" } : { weekday: "short", day: "numeric", month: "short" });
+  const total = d.doctors.reduce((a, x) => a + x.booked, 0), cap = d.doctors.reduce((a, x) => a + x.slots, 0);
+  $("diary-sub").textContent = label(d.day, true) + ": " + total + " of " + cap + " slots booked.";
+  $("days").replaceChildren(...d.days.map((iso, i) => {
+    const b = el("button", null, i === 0 ? "Today" : label(iso));
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(iso === d.day));
+    b.onclick = () => { diaryDay = iso; drawDiary(); };
+    return b;
+  }));
+  const head = el("tr");
+  head.append(el("th", null, "Time"), ...d.doctors.map((doc) => {
+    const th = el("th"), meter = el("div", "meter"), fill = el("span");
+    fill.style.width = (100 * doc.booked / doc.slots) + "%";
+    meter.append(fill);
+    th.append(el("span", "doc", doc.name), el("span", "load", doc.specialty + " · " + doc.booked + " of " + doc.slots + " booked"), meter);
+    return th;
+  }));
+  $("diary-head").replaceChildren(head);
+  const body = [];
+  let session = null;
+  for (const row of d.rows) {
+    if (row.session !== session) {
+      session = row.session;
+      const tr = el("tr", "session"), td = el("td", null, session);
+      td.colSpan = d.doctors.length + 1;
+      tr.append(td);
+      body.push(tr);
+    }
+    const tr = el("tr");
+    tr.append(el("td", "time", row.label), ...row.cells.map((cell) => {
+      const td = el("td");
+      if (cell.status === "booked") {
+        const chip = el("span", "slot-booked");
+        chip.append(el("b", null, cell.patient || "Patient"), el("span", null, [cell.phone, "#" + cell.appointment_id].filter(Boolean).join(" · ")));
+        td.append(chip);
+      } else td.append(el("span", "slot-" + cell.status, cell.status === "free" ? "Free" : "Passed"));
+      return td;
+    }));
+    body.push(tr);
+  }
+  $("diary-body").replaceChildren(...body);
+}
+
+/* ---------- Calls ---------- */
+function drawCalls() {
+  const kinds = ["All", ...new Set(data.rows.map((r) => r.outcome))];
+  if (!kinds.includes(filter)) filter = "All";
+  $("chips").replaceChildren(...kinds.map((kind) => {
+    const chip = el("button", "chip", kind + (kind === "All" ? "" : " " + data.rows.filter((r) => r.outcome === kind).length));
+    chip.type = "button";
+    chip.setAttribute("aria-pressed", String(kind === filter));
+    chip.onclick = () => { filter = kind; drawCalls(); };
+    return chip;
+  }));
+  const q = query.trim().toLowerCase();
+  const rows = data.rows.filter((r) => (filter === "All" || r.outcome === filter) && (!q || ((r.patient || "") + " " + (r.phone || "")).toLowerCase().includes(q)));
+  $("rows-empty").hidden = rows.length > 0;
+  $("rows").replaceChildren(...rows.map((r) => {
+    const tr = el("tr", "pick" + (r.id === openId ? " open" : ""));
+    const started = el("td", null, when(r.started_at));
+    if (r.after_hours) started.append(el("span", "tag", "after hours"));
+    const result = el("td");
+    result.append(outcome(r.outcome));
+    tr.append(started, result, el("td", null, r.patient || "–"), el("td", "n", r.phone || "–"), el("td", "n", clock(r.duration_secs)),
+              el("td", "n", String(r.caller_turns)), el("td", "n", String(r.tool_calls)));
+    tr.tabIndex = 0;
+    tr.onclick = () => { location.hash = r.id; };
+    tr.onkeydown = (e) => { if (e.key === "Enter") location.hash = r.id; };
+    return tr;
+  }));
+}
+
+async function showCall(id) {
+  const response = await fetch("/api/calls/" + id);
+  if (!response.ok) return;
+  const call = await response.json();
+  openId = id;
+  $("detail").hidden = false;
+  $("detail-title").textContent = "Call on " + when(call.started_at);
+  $("detail-sub").textContent = [call.outcome, clock(call.duration_secs) + " long", plural(call.caller_turns, "caller turn"), call.after_hours ? "outside desk hours" : null].filter(Boolean).join(" · ");
+  $("turns").replaceChildren(...call.events.map((e) => {
+    if (e.kind === "latency") return el("div", "delay", "replied after " + secs(e.total_secs));
+    if (e.kind === "tool") {
+      const ok = e.result && e.result.ok, box = el("div", "turn tool");
+      box.append(el("div", "who", (ACTIONS[e.name] || e.name) + (ok ? "" : " (refused)")), el("div", null, e.name + "(" + JSON.stringify(e.arguments) + ")\n→ " + JSON.stringify(e.result)));
+      return box;
+    }
+    const box = el("div", "turn " + e.kind);
+    box.append(el("div", "who", e.kind === "caller" ? "Caller" + (e.typed ? " (typed)" : "") : `${ASHA}` + (e.interrupted ? " (interrupted)" : "")), el("div", null, e.text));
+    return box;
+  }));
+  if (data) drawCalls();
+  $("detail").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ---------- Agent performance ---------- */
+function drawAgent() {
+  const used = data.tools.reduce((a, t) => a + t.uses, 0), refused = data.tools.reduce((a, t) => a + t.refused, 0);
+  $("agent-kpis").replaceChildren(
+    kpi("Typical reply delay", secs(data.median_delay_secs), "median over " + plural(data.measured_turns, "spoken reply", "spoken replies")),
+    kpi("Typical call length", data.typical_call_secs == null ? "–" : clock(data.typical_call_secs), "median, minutes and seconds"),
+    kpi("Actions taken", String(used), refused + " refused by the booking rules"),
+    kpi("Handed to staff", String(data.handoffs), "of " + plural(data.calls, "call")),
+  );
+  const parts = data.delay_parts.filter((p) => p.median_secs >= 0.02);
+  $("parts-sub").textContent = parts.length ? `Median seconds each step adds between the caller going quiet and ${ASHA} starting to speak.` : "Reply delay is measured on spoken turns only.";
+  bars("parts", parts.map((p) => ({ label: p.label.charAt(0).toUpperCase() + p.label.slice(1), value: p.median_secs, turns: p.turns })), secs,
+       (r) => r.label + ": " + secs(r.value) + " median over " + plural(r.turns, "reply", "replies"), "No spoken replies were timed in this period.");
+  $("tools-empty").hidden = data.tools.length > 0;
+  $("tools").replaceChildren(...data.tools.map((t) => {
+    const tr = el("tr");
+    tr.append(el("td", null, ACTIONS[t.name] || t.name), el("td", "n", String(t.uses)), el("td", "n", String(t.refused)));
+    return tr;
+  }));
+}
+
+/* ---------- Header ---------- */
+function drawHeadline() {
+  const now = new Date(), hour = now.getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  $("today").textContent = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + " · " + greeting;
+
+  const waiting = data.follow_ups.filter((f) => !f.handled).length;
+  const head = $("headline");
+  if (waiting) head.replaceChildren(el("em", null, plural(waiting, "caller")), waiting === 1 ? " needs a call back." : " need a call back.");
+  else if (data.calls) head.replaceChildren(el("em", "clear", "All clear."), " Nobody is waiting on you.");
+  else head.replaceChildren("No calls yet.");
+
+  const period = days === "1" ? "today" : days === "7" ? "in the last 7 days" : "so far";
+  const b = data.bookings, lede = $("lede");
+  if (!data.calls) return lede.replaceChildren("When someone calls the front desk, their call shows up here.");
+  lede.replaceChildren(`${ASHA} answered `, el("b", null, plural(data.calls, "call")), " and booked ", el("b", null, plural(b.appointments, "appointment")),
+                       " " + period + (b.appointments ? ", worth " : "."), ...(b.appointments ? [el("b", null, rupees(b.fees)), " in fees."] : []));
+}
+
+async function drawStatus() {
+  try {
+    const live = await (await fetch("/api/status")).json();
+    const free = live.max_calls - live.active_calls;
+    $("asha-dot").className = "dot " + (live.active_calls ? "busy" : "live");
+    $("asha-status").textContent = live.active_calls
+      ? `${ASHA} is on ` + plural(live.active_calls, "call") + ", " + plural(free, "line") + " free"
+      : `${ASHA} is taking calls, ` + plural(free, "line") + " free";
+    $("desk-dot").className = "dot " + (live.desk.open ? "good" : "");
+    $("desk-status").textContent = live.desk.label;
+  } catch {
+    $("asha-dot").className = "dot crit";
+    $("asha-status").textContent = "Can't reach the server";
+  }
+}
+
+/* ---------- Page ---------- */
+function route() {
+  const hash = location.hash.slice(1);
+  const isCall = /^[0-9a-f]{12}$/.test(hash);
+  const tab = isCall ? "calls" : ["desk", "calls", "agent"].includes(hash) ? hash : "desk";
+  for (const name of ["desk", "calls", "agent"]) $("view-" + name).hidden = name !== tab;
+  document.querySelectorAll(".nav a").forEach((a) => a.dataset.tab === tab ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  if (isCall && hash !== openId) showCall(hash);
+}
+
+async function load() {
+  data = await (await fetch("/api/overview" + (days ? "?days=" + days : ""))).json();
+  $("updated").textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + ", refreshes every minute";
+  drawHeadline(); drawDesk(); drawCalls(); drawAgent();
+  await drawDiary();
+}
+
+document.querySelectorAll(".seg button").forEach((button) => {
+  button.onclick = () => {
+    days = button.dataset.days;
+    document.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+    load();
+  };
+});
+$("refresh").onclick = load;
+$("search").oninput = (e) => { query = e.target.value; drawCalls(); };
+window.addEventListener("hashchange", route);
+load().then(route);
+drawStatus();
+setInterval(drawStatus, 15000);
+// Keep the page current without a click; a call being read stays open.
+setInterval(() => { if (!document.hidden) load(); }, 60000);
+</script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+pipecat-ai[google,groq,webrtc,silero,runner,whisper,piper]==1.17.0
+python-dotenv
+pytest

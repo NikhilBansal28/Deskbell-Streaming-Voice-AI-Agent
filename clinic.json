@@ -1,0 +1,52 @@
+{
+  "product": {
+    "name": "Deskbell",
+    "tagline": "The AI front desk that always picks up.",
+    "author": "Nikhil Bansal",
+    "author_url": "https://github.com/NikhilBansal28",
+    "license": "MIT",
+    "copyright_year": "2026"
+  },
+  "assistant": {
+    "name": "Asha"
+  },
+  "clinic": {
+    "name": "Sunrise Family Clinic",
+    "address": "14 Lake Road, Sector 21, near City Mall",
+    "phone": "011-5550-0142",
+    "hours": "Monday to Saturday, 10 AM to 1 PM and 5 PM to 8 PM. Closed on Sunday.",
+    "payment": "Cash, UPI and cards are accepted."
+  },
+  "sessions": [
+    [
+      "10:00",
+      "13:00"
+    ],
+    [
+      "17:00",
+      "20:00"
+    ]
+  ],
+  "slot_minutes": 30,
+  "booking_window_days": 30,
+  "doctors": [
+    {
+      "id": 1,
+      "name": "Dr. Anita Rao",
+      "specialty": "General Physician",
+      "fee": 500
+    },
+    {
+      "id": 2,
+      "name": "Dr. Vikram Mehta",
+      "specialty": "Dermatologist",
+      "fee": 800
+    },
+    {
+      "id": 3,
+      "name": "Dr. Sara Khan",
+      "specialty": "Pediatrician",
+      "fee": 700
+    }
+  ]
+}
