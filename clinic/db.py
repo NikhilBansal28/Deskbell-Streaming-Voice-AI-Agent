@@ -7,7 +7,11 @@ from contextlib import contextmanager
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 DB_PATH = Path(__file__).resolve().parent.parent / "clinic.db"
+
+load_dotenv()  # so CLINIC_FILE can be set in .env
 
 # Everything specific to one clinic lives in clinic.json: its name, doctors, hours and
 # the receptionist's name. A different clinic is a different file, not a code change.
